@@ -4,65 +4,128 @@ ROOT = "/VideoVault"
 PORT = 8090
 CHUNK = 512 * 1024
 
-PAGE = """<!doctype html><html lang="id"><head><meta charset="utf-8">
+PAGE = """
+<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VideoVault</title><style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0a0a0c;color:#e8e8ea;font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden}
-header{padding:18px 22px;border-bottom:1px solid #1e1e24;display:flex;align-items:center;gap:14px}
-h1{font-size:19px;font-weight:600;letter-spacing:.4px}
-.badge{font-size:11px;background:#18181f;border:1px solid #2a2a34;color:#8b8b9a;padding:3px 9px;border-radius:20px}
-#wrap{max-width:1400px;margin:0 auto;padding:22px}
-video{width:100%;background:#000;border-radius:12px;display:block;outline:none}
-#hint{margin-top:10px;font-size:12px;color:#6a6a78}
-#list{margin-top:26px;display:flex;flex-direction:column;gap:9px}
-.item{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;
-  background:#121218;border:1px solid #1e1e26;border-radius:11px;cursor:pointer;
-  transition:background .15s,border-color .15s,transform .1s}
-.item:hover,.item:focus{background:#191922;border-color:#3a5bd9;outline:none;transform:translateX(3px)}
-.item.on{background:#141b33;border-color:#3a5bd9}
-.nm{font-size:14px;font-weight:500}
-.sz{font-size:12px;color:#7a7a88;font-variant-numeric:tabular-nums}
-#stat{margin-top:12px;font-size:12px;color:#5f5f6d;font-variant-numeric:tabular-nums}
+<title>VIDE VAULT</title><style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#000;--paper:#FFFBEB;--yel:#FFD600;--pnk:#FF4D8D;--blu:#3A5BD9;--lime:#B8FF2E;--org:#FF6B35;--grd:rgba(0,0,0,.07)}
+body{background:var(--paper);color:var(--ink);min-height:100vh;
+ font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ background-image:linear-gradient(var(--grd) 2px,transparent 2px),linear-gradient(90deg,var(--grd) 2px,transparent 2px);
+ background-size:38px 38px;background-attachment:fixed}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{background:var(--yel);border-bottom:5px solid var(--ink);padding:16px 22px;
+ display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:relative;z-index:3}
+h1{font-size:26px;font-weight:900;letter-spacing:-1px;text-transform:uppercase;line-height:1;
+ text-shadow:3px 3px 0 var(--ink);color:var(--paper)}
+h1 span{color:#fff}
+.chip{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;
+ background:#fff;border:3px solid var(--ink);padding:6px 11px;box-shadow:4px 4px 0 var(--ink)}
+.chip.alt{background:var(--ink);color:var(--lime)}
+#wrap{max-width:1360px;margin:0 auto;padding:26px 22px 60px}
+.stage{background:#000;border:5px solid var(--ink);box-shadow:12px 12px 0 var(--blu);position:relative}
+video{width:100%;display:block;background:#000;aspect-ratio:16/9;outline:none}
+.tag{position:absolute;top:-5px;left:-5px;z-index:4;background:var(--pnk);color:var(--ink);
+ border:4px solid var(--ink);padding:6px 14px;font-size:12px;font-weight:900;
+ text-transform:uppercase;letter-spacing:1px;box-shadow:5px 5px 0 var(--ink);
+ transform:rotate(-3deg)}
+#stat{margin-top:16px;background:#fff;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);
+ padding:12px 16px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-word}
+#hint{margin-top:12px;display:inline-block;background:var(--lime);border:3px solid var(--ink);
+ padding:7px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;
+ box-shadow:4px 4px 0 var(--ink)}
+h2{margin:34px 0 16px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:1.4px;
+ display:inline-block;background:var(--ink);color:var(--yel);padding:8px 14px;box-shadow:5px 5px 0 var(--pnk)}
+#list{display:flex;flex-direction:column;gap:14px}
+.item{display:flex;align-items:center;gap:16px;padding:0;background:#fff;
+ border:4px solid var(--ink);box-shadow:7px 7px 0 var(--ink);cursor:pointer;
+ transition:transform .09s steps(2),box-shadow .09s steps(2),background .09s}
+.item:hover,.item:focus{transform:translate(-4px,-4px);box-shadow:11px 11px 0 var(--ink);outline:none;background:var(--paper)}
+.item:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
+.item.on,.item.on:focus{background:var(--yel)}
+.item.on .go{background:var(--ink);color:var(--lime)}
+.idx{flex:0 0 auto;width:56px;height:56px;display:grid;place-items:center;
+ border-right:4px solid var(--ink);font-size:19px;font-weight:900;
+ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.bd{flex:1 1 auto;min-width:0;padding:12px 4px}
+.nm{font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:-.2px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sz{margin-top:6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;
+ display:inline-block;border:2px solid var(--ink);padding:3px 8px;background:var(--paper)}
+.go{flex:0 0 auto;margin-right:14px;background:var(--ink);color:#fff;border:3px solid var(--ink);
+ padding:9px 15px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.8px;
+ box-shadow:4px 4px 0 var(--blu)}
+.empty{padding:26px;background:#fff;border:4px dashed var(--ink);font-weight:900;text-transform:uppercase}
+footer{margin-top:40px;border-top:5px solid var(--ink);padding-top:14px;font-size:11px;
+ font-weight:800;text-transform:uppercase;letter-spacing:1px;display:flex;gap:10px;flex-wrap:wrap}
+::-webkit-scrollbar{width:16px}
+::-webkit-scrollbar-track{background:var(--paper);border-left:3px solid var(--ink)}
+::-webkit-scrollbar-thumb{background:var(--ink);border:3px solid var(--paper)}
 </style></head><body>
-<header><h1>VideoVault</h1><span class="badge" id="cnt">loading</span>
-<span class="badge">Railway · Range-enabled</span></header>
+<header>
+<h1>VIDEO<span>VAULT</span></h1>
+<span class="chip" id="cnt">LOADING</span>
+<span class="chip alt">RAILWAY · RANGE-ENABLED</span>
+</header>
 <div id="wrap">
+<div class="stage">
+<div class="tag">NOW PLAYING</div>
 <video id="v" controls playsinline preload="metadata"></video>
+</div>
 <div id="stat">—</div>
-<div id="hint">Klik file di bawah untuk ganti video. Double-click video = fullscreen.</div>
+<div id="hint">Klik item = ganti video · Double-click video = fullscreen · ↑/↓ pilih · Enter = main</div>
+<h2>Playlist</h2>
 <div id="list"></div>
+<footer><span class="chip">NEO-BRUTALISM</span><span class="chip">1072958430 B VERIFIED</span></footer>
 </div>
 <script>
 const v=document.getElementById('v'),list=document.getElementById('list'),
       st=document.getElementById('stat'),cnt=document.getElementById('cnt');
-let cur=null;
+const PAL=['#FFD600','#FF4D8D','#3A5BD9','#B8FF2E','#FF6B35'];
+let cur=null,items=[];
 function fmt(b){const u=['B','KB','MB','GB'];let i=0;while(b>=1024&&i<3){b/=1024;i++}return b.toFixed(i?1:0)+' '+u[i]}
 function hms(s){s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
   return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0')}
 function play(f,el){
-  document.querySelectorAll('.item').forEach(i=>i.classList.remove('on'));
+  items.forEach(i=>i.classList.remove('on'));
   if(el)el.classList.add('on');
   cur=f; v.src=f.url; v.load();
   v.play().catch(()=>{});
   if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{})}
 }
-v.addEventListener('loadedmetadata',()=>{st.textContent=cur?cur.name+' · '+hms(v.duration)+' · '+fmt(cur.size):''});
-v.addEventListener('error',()=>{if(cur)st.textContent='ERROR loading '+cur.name+' (HTTP '+v.error?.code+')'});
+v.addEventListener('loadedmetadata',()=>{st.textContent=cur?cur.name+'  ·  '+hms(v.duration)+'  ·  '+fmt(cur.size):''});
+v.addEventListener('error',()=>{if(cur)st.textContent='ERROR '+cur.name+' (code '+v.error.code+')'});
 v.addEventListener('dblclick',()=>{if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
+document.addEventListener('keydown',e=>{
+  const i=items.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    if(!items.length)return;e.preventDefault();
+    const n=(i<0?0:i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
+    items[n].focus();items[n].scrollIntoView({block:'center'});
+  }else if((e.key==='Enter'||e.key===' ')&&i>=0&&document.activeElement!==v){
+    e.preventDefault();items[i].click();
+  }else if(document.activeElement===v&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
+    e.preventDefault();v.currentTime=Math.max(0,v.currentTime+(e.key==='ArrowRight'?30:-30));
+  }
+});
 fetch('/api/list').then(r=>r.json()).then(d=>{
-  cnt.textContent=d.files.length+' file';
-  if(!d.files.length){list.innerHTML='<div class="item">VideoVault kosong</div>';return}
+  cnt.textContent=d.files.length+' FILE';
+  if(!d.files.length){list.innerHTML='<div class="item empty">VIDE VAULT KOSONG</div>';return}
   d.files.forEach((f,i)=>{
     const e=document.createElement('div');e.className='item';e.tabIndex=0;
-    e.innerHTML='<span class="nm">'+f.name+'</span><span class="sz">'+fmt(f.size)+'</span>';
+    const c=PAL[i%PAL.length];
+    e.innerHTML='<div class="idx" style="background:'+c+'">'+String(i+1).padStart(2,'0')+'</div>'+
+      '<div class="bd"><div class="nm">'+f.name+'</div><div class="sz">'+fmt(f.size)+'</div></div>'+
+      '<div class="go">▶ PLAY</div>';
     e.onclick=()=>play(f,e);
-    e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();play(f,e)}};
-    list.appendChild(e);
+    list.appendChild(e);items.push(e);
     if(i===0)play(f,e);
   });
-}).catch(e=>{cnt.textContent='gagal load list'});
-</script></body></html>"""
+}).catch(()=>{cnt.textContent='GAGAL LOAD'});
+</script></body></html>
+"""
 
 
 class H(http.server.BaseHTTPRequestHandler):
