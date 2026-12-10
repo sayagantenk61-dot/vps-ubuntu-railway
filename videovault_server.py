@@ -1,7 +1,7 @@
 import http.server, os, re, sys, urllib.parse
 
-ROOT = "/VideoVault"
-PORT = 8090
+ROOT = os.environ.get("VIDEOVAULT_ROOT", "/VideoVault")
+PORT = int(os.environ.get("VIDEOVAULT_PORT", "8090"))
 CHUNK = 512 * 1024
 
 PAGE = """<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -246,6 +246,15 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         self._go(False)
+
+    def _reject(self):
+        """Method selain GET/HEAD -> 405 (bukan 501 default BaseHTTPRequestHandler)."""
+        self.send_response(405)
+        self.send_header("Allow", "GET, HEAD")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = _reject
 
     def _json(self, obj, code=200, head=False):
         b = obj.encode() if isinstance(obj, str) else obj
