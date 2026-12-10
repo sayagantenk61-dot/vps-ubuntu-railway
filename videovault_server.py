@@ -66,6 +66,13 @@ h2{margin:0 0 18px;font-size:15px;font-weight:900;text-transform:uppercase;lette
  padding:9px 16px;cursor:pointer;transition:transform .09s steps(2),box-shadow .09s steps(2)}
 .closebtn:hover,.closebtn:focus-visible{transform:translate(-3px,-3px);box-shadow:8px 8px 0 var(--ink);outline:none}
 .closebtn:focus-visible{outline:4px dashed var(--blu);outline-offset:3px}
+.skiprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.skip{font:inherit;font-weight:900;text-transform:uppercase;font-size:12px;letter-spacing:.5px;
+ background:var(--yel);color:var(--ink);border:4px solid var(--ink);padding:10px 12px;cursor:pointer;
+ box-shadow:5px 5px 0 var(--ink)}
+.skip:hover,.skip:focus-visible{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink);outline:none}
+.skip:focus-visible{outline:3px dashed var(--blu);outline-offset:3px}
+.skip:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .closebtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 video{width:100%;display:block;background:#000;aspect-ratio:16/9;outline:none}
 #pstat{margin-top:16px;background:#fff;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);
@@ -93,10 +100,18 @@ video{width:100%;display:block;background:#000;aspect-ratio:16/9;outline:none}
     <button class="closebtn" id="pclose" aria-label="Tutup video">✕ TUTUP</button>
    </div>
    <video id="pv" controls preload="metadata" playsinline webkit-playsinline x5-playsinline></video>
+   <div class="skiprow">
+    <button class="skip" data-d="-600">« 10 MENIT</button>
+    <button class="skip" data-d="-60">« 1 MENIT</button>
+    <button class="skip" data-d="-10">« 10 DETIK</button>
+    <button class="skip" data-d="10">10 DETIK »</button>
+    <button class="skip" data-d="60">1 MENIT »</button>
+    <button class="skip" data-d="600">10 MENIT »</button>
+   </div>
   </div>
  </div></div>
  <div id="pstat">SIAP.</div>
- <div id="hint">TV: ATAS/BAWAH PILIH · OK/ENTER PUTAR · ESC TUTUP · F FULLSCREEN</div>
+ <div id="hint">TV: ATAS/BAWAH PILIH COVER · OK/ENTER PUTAR · ◀/▶ SEEK · ESC TUTUP · F FULLSCREEN</div>
 </div>
 <script>
 var PLACEHOLDER="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(
@@ -117,6 +132,15 @@ var grid=document.getElementById('grid'),
 
 function fmtGB(n){return (n/1e9).toFixed(2)+' GB'}
 
+function lockLandscape(){
+ if(screen.orientation&&screen.orientation.lock){
+  try{screen.orientation.lock('landscape').catch(function(){})}catch(e){}
+ }
+}
+function goFullscreen(){
+ var el=vid.requestFullscreen?vid.requestFullscreen():(vid.webkitEnterFullscreen?vid.webkitEnterFullscreen():null);
+ if(el&&el.catch)el.catch(function(){});
+}
 function openPopup(n){
  if(cur>=0&&cur!==n){vid.pause();vid.removeAttribute('src');vid.load()}
  cur=n;
@@ -126,11 +150,15 @@ function openPopup(n){
  if(vid.getAttribute('src')!==f.url){vid.src=f.url}
  pz.classList.add('open');
  pstat.textContent='POPUP '+f.name+' — TERBUKA';
+ lockLandscape();
+ try{var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+ goFullscreen();
  setTimeout(function(){try{vid.focus()}catch(e){}
   pz.scrollIntoView({behavior:'smooth',block:'center'})},80);
 }
 function closePopup(){
  pz.classList.remove('open');
+ if(document.fullscreenElement){try{document.exitFullscreen()}catch(e){}}
  if(cur>=0){try{vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}
   var c=cards[cur];cur=-1;
   if(c)setTimeout(function(){try{c.focus()}catch(e){}},60)}
@@ -159,16 +187,50 @@ fetch('/api/list').then(function(r){return r.json()}).then(function(d){
  pstat.textContent='SIAP — '+files.length+' VIDEO';
 }).catch(function(){cnt.textContent='GAGAL LOAD'});
 
+function seekBy(d){
+ if(cur<0)return;
+ var t=(vid.currentTime||0)+d,mx=(vid.duration||0)-0.5;
+ if(t<0)t=0; if(mx>0&&t>mx)t=mx;
+ try{vid.currentTime=t}catch(e){}
+ pstat.textContent='SEEK '+(d>0?'+':'')+d+'s → '+t.toFixed(1)+'s';
+}
+Array.prototype.forEach.call(document.querySelectorAll('.skip'),function(b){
+ b.onclick=function(){seekBy(parseInt(b.getAttribute('data-d'),10)||0)};
+});
+vid.addEventListener('dblclick',goFullscreen);
+
 document.addEventListener('keydown',function(e){
- if(e.key==='Escape'&&pz.classList.contains('open')){closePopup()}
+ if(e.key==='Escape'&&pz.classList.contains('open')){closePopup();return}
  if(document.activeElement===vid){
   if(e.key==='f'||e.key==='F'){
-   if(document.fullscreenElement){document.exitFullscreen()}else{
-    (vid.requestFullscreen||vid.webkitEnterFullscreen||function(){}).call(vid)}
+   if(document.fullscreenElement){document.exitFullscreen()}else{goFullscreen()}
   }else if(e.key==='m'||e.key==='M'){vid.muted=!vid.muted;
    pstat.textContent='MUTE: '+(vid.muted?'ON':'OFF')}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+   e.preventDefault();seekBy(e.key==='ArrowRight'?30:-30)}
+  return
+ }
+ // navigasi D-pad antar cover (grid)
+ var i=cards.indexOf(document.activeElement);
+ if(i<0&&document.activeElement&&document.activeElement.closest)
+   {var c=document.activeElement.closest('.cardv');if(c)i=cards.indexOf(c)}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  if(!cards.length)return;
+  e.preventDefault();
+  var cols=gridCols(),n=i<0?0:i;
+  if(e.shiftKey||cols<=1){n=(n+(e.key==='ArrowDown'?1:-1)+cards.length)%cards.length}
+  else{n=n+(e.key==='ArrowDown'?cols:-cols); if(n<0)n=0; if(n>=cards.length)n=cards.length-1}
+  cards[n].focus();
+ }else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&i>=0&&!pz.classList.contains('open')){
+  e.preventDefault();
+  var n2=i+(e.key==='ArrowRight'?1:-1);
+  if(n2>=0&&n2<cards.length)cards[n2].focus();
  }
 });
+function gridCols(){
+ try{var cs=getComputedStyle(grid);var tr=cs.gridTemplateColumns.split(' ').filter(Boolean).length;
+  return tr||1}catch(e){return 1}
+}
 vid.addEventListener('timeupdate',function(){
  if(!pz.classList.contains('open'))return;
  var t=vid.currentTime||0,d=vid.duration||0;
