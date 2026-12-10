@@ -221,14 +221,22 @@ class H(http.server.BaseHTTPRequestHandler):
                     stem, dot, ext = c.rpartition(".")
                     if dot and ext.lower() in ("jpg", "jpeg", "png", "webp"):
                         covers[stem.lower()] = "/cover/" + urllib.parse.quote(c)
+
+            def find_cover(name):
+                """Exact stem dulu, lalu stem tanpa suffix resolusi (_720p/-1080p/dll)."""
+                stem = name.rsplit(".", 1)[0].lower()
+                if stem in covers:
+                    return covers[stem]
+                base = re.sub(r"[_-](?:sd|hd|480p?|720p?|1080p?|2160p?|4k)$", "", stem)
+                return covers.get(base)
+
             files = []
             for n in sorted(os.listdir(ROOT)):
                 fp = os.path.join(ROOT, n)
                 if os.path.isfile(fp) and n.lower().endswith((".mp4", ".webm", ".mkv", ".m4v")):
-                    stem = n.rsplit(".", 1)[0].lower()
                     files.append({"name": n, "size": os.path.getsize(fp),
                                   "url": "/video/" + urllib.parse.quote(n),
-                                  "cover": covers.get(stem)})
+                                  "cover": find_cover(n)})
             return self._json('{"files":' + __import__("json").dumps(files) + '}', head=head)
 
         if p.startswith("/cover/"):
