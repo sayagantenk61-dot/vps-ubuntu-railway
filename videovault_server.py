@@ -27,7 +27,7 @@ h1 span{color:#fff}
 h2{margin:0 0 18px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:1.4px;
  display:inline-block;background:var(--ink);color:var(--yel);padding:8px 14px;box-shadow:5px 5px 0 var(--pnk)}
 /* ============ COVER GRID ============ */
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:26px;align-items:start}
 .cardv{display:flex;flex-direction:column;background:#fff;border:5px solid var(--ink);
  box-shadow:9px 9px 0 var(--ink);cursor:pointer;padding:0;text-align:left;
  transition:transform .09s steps(2),box-shadow .09s steps(2);
@@ -66,6 +66,12 @@ h2{margin:0 0 18px;font-size:15px;font-weight:900;text-transform:uppercase;lette
  padding:9px 16px;cursor:pointer;transition:transform .09s steps(2),box-shadow .09s steps(2)}
 .closebtn:hover,.closebtn:focus-visible{transform:translate(-3px,-3px);box-shadow:8px 8px 0 var(--ink);outline:none}
 .closebtn:focus-visible{outline:4px dashed var(--blu);outline-offset:3px}
+.fsbtn{font-family:inherit;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.8px;
+ background:var(--lime);border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);
+ padding:9px 16px;cursor:pointer;transition:transform .09s steps(2),box-shadow .09s steps(2)}
+.fsbtn:hover,.fsbtn:focus-visible{transform:translate(-3px,-3px);box-shadow:8px 8px 0 var(--ink);outline:none}
+.fsbtn:focus-visible{outline:4px dashed var(--blu);outline-offset:3px}
+.fsbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .skiprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .skip{font:inherit;font-weight:900;text-transform:uppercase;font-size:12px;letter-spacing:.5px;
  background:var(--yel);color:var(--ink);border:4px solid var(--ink);padding:10px 12px;cursor:pointer;
@@ -97,6 +103,7 @@ video{width:100%;display:block;background:#000;aspect-ratio:16/9;outline:none}
   <div id="popupbox">
    <div class="phead">
     <div id="ptitle">—</div>
+    <button class="fsbtn" id="pfs" aria-label="Layar penuh">⛶ FULLSCREEN</button>
     <button class="closebtn" id="pclose" aria-label="Tutup video">✕ TUTUP</button>
    </div>
    <video id="pv" controls preload="metadata" playsinline webkit-playsinline x5-playsinline></video>
@@ -128,6 +135,7 @@ var grid=document.getElementById('grid'),
  vid=document.getElementById('pv'),
  cnt=document.getElementById('cnt'),
  pclose=document.getElementById('pclose'),
+ pfs=document.getElementById('pfs'),
  cards=[],files=[],cur=-1;
 
 function fmtGB(n){return (n/1e9).toFixed(2)+' GB'}
@@ -152,7 +160,7 @@ function openPopup(n){
  pstat.textContent='POPUP '+f.name+' — TERBUKA';
  lockLandscape();
  try{var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
- goFullscreen();
+ // NOTE: sengaja TIDAK auto-fullscreen di sini — user mau pilih sendiri (F / dblclick / tombol)
  setTimeout(function(){try{vid.focus()}catch(e){}
   pz.scrollIntoView({behavior:'smooth',block:'center'})},80);
 }
@@ -165,6 +173,10 @@ function closePopup(){
  pstat.textContent='POPUP DITUTUP — buffer dilepas';
 }
 pclose.onclick=closePopup;
+pfs.onclick=function(){
+ if(document.fullscreenElement){try{document.exitFullscreen()}catch(e){}}
+ else{goFullscreen()}
+};
 
 fetch('/api/list').then(function(r){return r.json()}).then(function(d){
  files=d.files||[];
