@@ -45,7 +45,6 @@ h2{margin:34px 0 16px;font-size:15px;font-weight:900;text-transform:uppercase;le
 .item:hover,.item:focus{transform:translate(-4px,-4px);box-shadow:11px 11px 0 var(--ink);outline:none;background:var(--paper)}
 .item:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
 .item.on,.item.on:focus{background:var(--yel)}
-.item.on .go{background:var(--ink);color:var(--lime)}
 .idx{flex:0 0 auto;width:56px;height:56px;display:grid;place-items:center;
  border-right:4px solid var(--ink);font-size:19px;font-weight:900;
  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -57,12 +56,35 @@ h2{margin:34px 0 16px;font-size:15px;font-weight:900;text-transform:uppercase;le
 .go{flex:0 0 auto;margin-right:14px;background:var(--ink);color:#fff;border:3px solid var(--ink);
  padding:9px 15px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.8px;
  box-shadow:4px 4px 0 var(--blu)}
+.go.open{background:var(--pnk);color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
 .empty{padding:26px;background:#fff;border:4px dashed var(--ink);font-weight:900;text-transform:uppercase}
 footer{margin-top:40px;border-top:5px solid var(--ink);padding-top:14px;font-size:11px;
  font-weight:800;text-transform:uppercase;letter-spacing:1px;display:flex;gap:10px;flex-wrap:wrap}
 ::-webkit-scrollbar{width:16px}
 ::-webkit-scrollbar-track{background:var(--paper);border-left:3px solid var(--ink)}
 ::-webkit-scrollbar-thumb{background:var(--ink);border:3px solid var(--paper)}
+.popup-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s cubic-bezier(.16,1,.3,1)}
+.popup-wrap.open{grid-template-rows:1fr}
+.popup-inner{overflow:hidden;min-height:0}
+.popup{background:#fff;border:4px solid var(--ink);border-top:0;box-shadow:7px 7px 0 var(--ink);
+ margin-bottom:14px;padding:0}
+.popup-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+ background:var(--blu);color:#fff;border-bottom:4px solid var(--ink);padding:10px 14px}
+.ptitle{font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.8px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0}
+.ptime{font-size:12px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ background:#fff;color:var(--ink);border:3px solid var(--ink);padding:4px 9px;box-shadow:4px 4px 0 var(--ink)}
+.closebtn{background:var(--pnk);color:var(--ink);border:3px solid var(--ink);padding:7px 13px;
+ font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1px;cursor:pointer;
+ box-shadow:4px 4px 0 var(--ink)}
+.closebtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.video-box{background:#000;border-bottom:4px solid var(--ink)}
+.skiprow{display:flex;gap:9px;flex-wrap:wrap;padding:12px 14px;background:var(--paper)}
+.skiprow button{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ background:#fff;border:3px solid var(--ink);padding:8px 12px;font-size:12px;font-weight:800;
+ cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+.skiprow button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.skiprow button.fs{background:var(--lime)}
 </style></head><body>
 <header>
 <h1>VIDEO<span>VAULT</span></h1>
@@ -75,16 +97,17 @@ footer{margin-top:40px;border-top:5px solid var(--ink);padding-top:14px;font-siz
 <video id="v" controls playsinline preload="metadata"></video>
 </div>
 <div id="stat">—</div>
-<div id="hint">Klik item = ganti video · Double-click video = fullscreen · ↑/↓ pilih · Enter = main</div>
+<div id="hint">Klik item = ganti video · BUKA = buka panel video · TUTUP = tutup panel · ↑/↓ pilih · Enter = main · Esc = tutup</div>
 <h2>Playlist</h2>
 <div id="list"></div>
-<footer><span class="chip">NEO-BRUTALISM</span><span class="chip">1072958430 B VERIFIED</span></footer>
+<footer><span class="chip">NEO-BRUTALISM</span><span class="chip" id="tot">—</span><span class="chip">HTTP RANGE · 206</span></footer>
 </div>
 <script>
 const v=document.getElementById('v'),list=document.getElementById('list'),
-      st=document.getElementById('stat'),cnt=document.getElementById('cnt');
+      st=document.getElementById('stat'),cnt=document.getElementById('cnt'),
+      tot=document.getElementById('tot');
 const PAL=['#FFD600','#FF4D8D','#3A5BD9','#B8FF2E','#FF6B35'];
-let cur=null,items=[];
+let cur=null,items=[],pops=[],openIdx=-1,files=[];
 function fmt(b){const u=['B','KB','MB','GB'];let i=0;while(b>=1024&&i<3){b/=1024;i++}return b.toFixed(i?1:0)+' '+u[i]}
 function hms(s){s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
   return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0')}
@@ -98,8 +121,56 @@ function play(f,el){
 v.addEventListener('loadedmetadata',()=>{st.textContent=cur?cur.name+'  ·  '+hms(v.duration)+'  ·  '+fmt(cur.size):''});
 v.addEventListener('error',()=>{if(cur)st.textContent='ERROR '+cur.name+' (code '+v.error.code+')'});
 v.addEventListener('dblclick',()=>{if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
+function pvid(n){return document.getElementById('pv'+n)}
+function ptime(n){return document.getElementById('pt'+n)}
+window.openPopup=function(n){
+  const f=files[n],pw=pops[n],vid=pvid(n);
+  if(!f||!pw||!vid)return;
+  for(let i=0;i<pops.length;i++){
+    if(i!==n&&pops[i]&&pops[i].classList.contains('open'))closePopup(i);
+  }
+  if(pw.classList.contains('open')){closePopup(n);return}
+  pw.classList.add('open');
+  const g=items[n].querySelector('.go');
+  g.classList.add('open');g.textContent='✕ TUTUP';
+  if(!vid.getAttribute('src')){vid.src=f.url;vid.setAttribute('preload','auto')}
+  openIdx=n;
+  st.textContent='POPUP '+f.name+' — TERBUKA';
+  setTimeout(function(){
+    try{vid.play().catch(function(){})}catch(e){}
+    pw.scrollIntoView({behavior:'smooth',block:'center'});
+  },540);
+};
+window.closePopup=function(n){
+  const pw=pops[n],vid=pvid(n);
+  if(!pw)return;
+  pw.classList.remove('open');
+  if(vid){vid.pause()}
+  if(items[n]){
+    const g=items[n].querySelector('.go');
+    g.classList.remove('open');g.textContent='▶ BUKA';
+  }
+  if(openIdx===n)openIdx=-1;
+  st.textContent='POPUP DITUTUP';
+};
+window.skipTo=function(n,d){
+  const vid=pvid(n);if(!vid)return;
+  let t=(vid.currentTime||0)+d;
+  if(t<0)t=0;
+  if(vid.duration&&isFinite(vid.duration)&&t>vid.duration)t=vid.duration;
+  vid.currentTime=t;
+  if(ptime(n))ptime(n).textContent=hms(t)+' / '+hms(vid.duration);
+};
+window.toggleFullscreen=function(n){
+  const vid=pvid(n);if(!vid)return;
+  if(vid.requestFullscreen)vid.requestFullscreen().catch(()=>{});
+  else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen();
+};
 document.addEventListener('keydown',e=>{
   const i=items.indexOf(document.activeElement);
+  if(e.key==='Escape'){
+    if(openIdx>=0){e.preventDefault();closePopup(openIdx);return}
+  }
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
     if(!items.length)return;e.preventDefault();
     const n=(i<0?0:i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
@@ -111,18 +182,54 @@ document.addEventListener('keydown',e=>{
   }
 });
 fetch('/api/list').then(r=>r.json()).then(d=>{
+  files=d.files;
   cnt.textContent=d.files.length+' FILE';
+  const tb=d.files.reduce(function(a,f){return a+f.size},0);
+  tot.textContent=fmt(tb)+' TOTAL';
   if(!d.files.length){list.innerHTML='<div class="item empty">VIDE VAULT KOSONG</div>';return}
   d.files.forEach((f,i)=>{
-    const e=document.createElement('div');e.className='item';e.tabIndex=0;
     const c=PAL[i%PAL.length];
+    const e=document.createElement('div');e.className='item';e.tabIndex=0;
     e.innerHTML='<div class="idx" style="background:'+c+'">'+String(i+1).padStart(2,'0')+'</div>'+
       '<div class="bd"><div class="nm">'+f.name+'</div><div class="sz">'+fmt(f.size)+'</div></div>'+
-      '<div class="go">▶ PLAY</div>';
-    e.onclick=()=>play(f,e);
+      '<div class="go">▶ BUKA</div>';
+    e.onclick=function(){play(f,e);if(openIdx>=0)closePopup(openIdx)};
+    const go=e.querySelector('.go');
+    go.onclick=function(ev){
+      ev.stopPropagation();
+      if(pops[i].classList.contains('open'))closePopup(i);else openPopup(i);
+    };
     list.appendChild(e);items.push(e);
-    if(i===0)play(f,e);
+
+    const wrap=document.createElement('div');wrap.className='popup-wrap';
+    wrap.innerHTML='<div class="popup-inner"><div class="popup">'+
+      '<div class="popup-head"><span class="ptitle">▶ '+f.name+'</span>'+
+      '<span class="ptime" id="pt'+i+'">0:00 / 0:00</span>'+
+      '<button class="closebtn" onclick="closePopup('+i+')">✕ TUTUP</button></div>'+
+      '<div class="video-box"><video id="pv'+i+'" controls playsinline preload="none"></video></div>'+
+      '<div class="skiprow">'+
+      '<button onclick="skipTo('+i+',-600)">« 10 MENIT</button>'+
+      '<button onclick="skipTo('+i+',-60)">« 1 MENIT</button>'+
+      '<button onclick="skipTo('+i+',-10)">« 10 DETIK</button>'+
+      '<button onclick="skipTo('+i+',10)">10 DETIK »</button>'+
+      '<button onclick="skipTo('+i+',60)">1 MENIT »</button>'+
+      '<button onclick="skipTo('+i+',600)">10 MENIT »</button>'+
+      '<button class="fs" onclick="toggleFullscreen('+i+')">⛶ FULLSCREEN</button>'+
+      '</div></div></div>';
+    list.appendChild(wrap);pops.push(wrap);
+    const vid=wrap.querySelector('video');
+    vid.addEventListener('loadedmetadata',function(){
+      const t=ptime(i);if(t)t.textContent='0:00 / '+hms(vid.duration);
+    });
+    vid.addEventListener('timeupdate',function(){
+      const t=ptime(i);if(t)t.textContent=hms(vid.currentTime)+' / '+hms(vid.duration);
+    });
+    vid.addEventListener('dblclick',function(){toggleFullscreen(i)});
+    vid.addEventListener('error',function(){
+      const t=ptime(i);if(t)t.textContent='ERROR '+f.name;
+    });
   });
+  if(d.files.length)play(d.files[0],items[0]);
 }).catch(()=>{cnt.textContent='GAGAL LOAD'});
 </script></body></html>
 """
