@@ -16,5 +16,8 @@ mkdir -p /run/sshd
 SSHD_PID=$!
 echo "[init] sshd pid=$SSHD_PID"
 
+python3 /health.py &
+echo "[init] health server pid=$!"
+
 exec /usr/local/bin/ttyd --writable -i 0.0.0.0 -p "${PORT:-7681}" \
      -c "${USR}:${PW}" /bin/bash
