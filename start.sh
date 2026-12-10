@@ -1,4 +1,5 @@
 #!/bin/bash
+# build-20261210-014825
 set -u
 
 PW="${ROOT_PASSWORD:-${PASSWORD:-railway}}"
