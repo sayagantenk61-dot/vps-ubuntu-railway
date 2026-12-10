@@ -25,9 +25,10 @@ RUN mkdir -p /run/sshd /var/run/sshd && \
     ssh-keygen -A
 
 COPY start.sh /start.sh
-RUN chmod +x /start.sh
+COPY health.py /health.py
+RUN chmod +x /start.sh /health.py
 
-EXPOSE 22 7681
+EXPOSE 22 7681 8081
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/start.sh"]
