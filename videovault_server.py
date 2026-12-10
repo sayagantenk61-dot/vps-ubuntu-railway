@@ -7,7 +7,7 @@ CHUNK = 512 * 1024
 PAGE = """<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VIDE VAULT</title><style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{margin:0;padding:0;box-sizing:border-box;border-radius:0;-webkit-tap-highlight-color:transparent}
 :root{--ink:#000;--paper:#FFFBEB;--yel:#FFD600;--pnk:#FF4D8D;--blu:#3A5BD9;--lime:#B8FF2E;--org:#FF6B35;--grd:rgba(0,0,0,.07)}
 body{background:var(--paper);color:var(--ink);min-height:100vh;
  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -204,7 +204,7 @@ fetch('/api/list').then(r=>r.json()).then(d=>{
     wrap.innerHTML='<div class="popup-inner"><div class="popup">'+
       '<div class="popup-head"><span class="ptitle">▶ '+f.name+'</span>'+
       '<span class="ptime" id="pt'+i+'">0:00 / 0:00</span>'+
-      '<button class="closebtn" onclick="closePopup('+i+')">✕ TUTUP</button></div>'+
+      '<button class="closebtn" onclick="closePopup('+i+')" aria-label="Tutup video">✕ TUTUP</button></div>'+
       '<div class="video-box"><video id="pv'+i+'" controls playsinline preload="none"></video></div>'+
       '<div class="skiprow">'+
       '<button onclick="skipTo('+i+',-600)">« 10 MENIT</button>'+
