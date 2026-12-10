@@ -4,8 +4,7 @@ ROOT = "/VideoVault"
 PORT = 8090
 CHUNK = 512 * 1024
 
-PAGE = """
-<!doctype html><html lang="id"><head><meta charset="utf-8">
+PAGE = """<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VIDE VAULT</title><style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -145,7 +144,7 @@ window.closePopup=function(n){
   const pw=pops[n],vid=pvid(n);
   if(!pw)return;
   pw.classList.remove('open');
-  if(vid){vid.pause()}
+  if(vid){try{vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}}
   if(items[n]){
     const g=items[n].querySelector('.go');
     g.classList.remove('open');g.textContent='▶ BUKA';
